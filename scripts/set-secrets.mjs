@@ -41,6 +41,8 @@ for (const k of keys) {
   let v = "";
   while (!v) {
     v = await hiddenPrompt(k);
+    // Google shows App Passwords as "abcd efgh ijkl mnop"; the spaces are not part of the password.
+    if (k === "MAIL_APP_PASSWORD") v = v.replace(/\s+/g, "");
     if (!v) console.log("  Empty value — try again.");
     else if (/\s/.test(v)) {
       console.log("  Value contains spaces — try again.");

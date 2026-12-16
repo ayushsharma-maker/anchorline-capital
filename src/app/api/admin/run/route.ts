@@ -19,6 +19,9 @@ export async function POST(req: Request) {
         return NextResponse.json(await runTick("manual"));
       case "report":
         return NextResponse.json(await sendDailyReport(nyNow().date, true));
+      case "report-test":
+        // Sends the report to the system's own mailbox only (not the squad), for testing.
+        return NextResponse.json(await sendDailyReport(nyNow().date, true, process.env.MAIL_ADDRESS));
       case "inbox":
         return NextResponse.json(await processInbox());
       case "news":

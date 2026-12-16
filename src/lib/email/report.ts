@@ -100,13 +100,13 @@ export async function buildDailyReport(reportDate: string) {
   return { subject, text, html };
 }
 
-export async function sendDailyReport(reportDate: string, force = false) {
+export async function sendDailyReport(reportDate: string, force = false, toOverride?: string) {
   if (!mailConfigured()) return { sent: false, note: "mailbox not configured" };
   if (!force) {
     const done = await q1(`select 1 from emails where kind='daily_report' and status='sent' and report_date=$1`, [reportDate]);
     if (done) return { sent: false, note: "already sent today" };
   }
-  const to = process.env.REPORT_TO || "squad_1@pg27.mesaschool.co";
+  const to = toOverride || process.env.REPORT_TO || "squad_1@pg27.mesaschool.co";
   const { subject, text, html } = await buildDailyReport(reportDate);
   try {
     const id = await sendMail({ to, subject, text, html });
