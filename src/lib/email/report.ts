@@ -44,7 +44,7 @@ export async function buildDailyReport(reportDate: string) {
   const cost = await q1<{ c: string; n: number }>(`select coalesce(sum(cost_usd),0) as c, count(*)::int as n from llm_calls where at > $1`, [since]);
   const openTrades = await q<{ ticker: string; exit_hard_date: string }>(`select ticker, exit_hard_date::text from trades where status in ('open','pending_exit')`);
 
-  const dash = process.env.PUBLIC_URL || "https://anchorline-capital.vercel.app";
+  const dash = process.env.PUBLIC_URL || "https://anchorline-capital-blush.vercel.app";
   const decided = Object.fromEntries(why.map((w) => [w.status, w.c]));
   const quietReason = !buys.length && !sells.length
     ? newsCount === 0
