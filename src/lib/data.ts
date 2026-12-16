@@ -86,7 +86,7 @@ export async function getPortfolio(): Promise<Portfolio> {
     const [acct, positions, hist, open] = await Promise.all([
       alpaca.getAccount(),
       alpaca.getPositions(),
-      alpaca.getPortfolioHistory("1M", "1H").catch(() => null),
+      alpaca.getPortfolioHistory("1W", "15Min").catch(() => null),
       q<{ id: number; ticker: string; exit_hard_date: string; rationale: string }>(
         `select t.id, t.ticker, t.exit_hard_date, d.rationale from trades t left join decisions d on d.id=t.decision_id where t.status in ('open','pending_exit','pending_entry')`,
       ),

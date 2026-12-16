@@ -179,3 +179,14 @@ export async function assertPaperAccount(): Promise<Account> {
   }
   return acct;
 }
+
+/** Self-test only: a limit order that cannot fill (verifies order permissions and idempotency, then is cancelled). */
+export async function submitTestLimitOrder(o: { symbol: string; client_order_id: string; limit_price: number }) {
+  const existing = await getOrderByClientIdSafe(o.client_order_id);
+  if (existing) return { order: existing, duplicate: true };
+  const order = await trade<Order>("/v2/orders", {
+    method: "POST",
+    body: JSON.stringify({ symbol: o.symbol, qty: "1", side: "buy", type: "limit", limit_price: String(o.limit_price), time_in_force: "day", client_order_id: o.client_order_id }),
+  });
+  return { order, duplicate: false };
+}

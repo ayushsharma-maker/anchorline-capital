@@ -378,7 +378,7 @@ export default async function KarthikPage() {
         </Item>
         <Item className="card p-5 lg:col-span-7">
           <div className="mb-2 flex items-center justify-between">
-            <div className="eyebrow">Portfolio growth (hourly, from broker)</div>
+            <div className="eyebrow">Portfolio growth (15-min, from broker)</div>
             <Chip variant="outline">start $100,000</Chip>
           </div>
           <EquityChart data={p.history} baseline={START_CAPITAL} height={220} />
