@@ -1,0 +1,8 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "crons": [
+    { "path": "/api/cron/report", "schedule": "0 13 * * 1-5" },
+    { "path": "/api/cron/tick?trigger=vercel-open", "schedule": "45 14 * * 1-5" },
+    { "path": "/api/cron/tick?trigger=vercel-close", "schedule": "35 20 * * 1-5" }
+  ]
+}

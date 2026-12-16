@@ -1,102 +1,106 @@
-import Image from "next/image";
+import Link from "next/link";
+import { ArrowUpRight, Briefcase, Crown, Users } from "lucide-react";
+import { getFamilies, getPortfolio, getShellStatus, getStats, START_CAPITAL } from "@/lib/data";
+import { Logo, SystemPulse } from "@/components/shell";
+import { AnimatedNumber, Item, Stagger } from "@/components/motion";
+import { pct, tone } from "@/lib/format";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  const [{ shell }, p, stats, families] = await Promise.all([getShellStatus(), getPortfolio(), getStats(), getFamilies()]);
+  const rep = families[0];
+  const ret = p.connected ? ((p.equity - START_CAPITAL) / START_CAPITAL) * 100 : 0;
+  const roles = [
+    {
+      href: "/karthik",
+      icon: Briefcase,
+      who: "Karthik",
+      role: "Investment Head",
+      body: "Every trade and its reason, the news behind it, source trust, risk limits, daily AI cost, emails and rule changes.",
+      cls: "card-lime",
+    },
+    {
+      href: rep ? `/family/${rep.slug}` : "/family",
+      icon: Users,
+      who: rep?.name ?? "Family view",
+      role: "Family point of contact",
+      body: "Your family's share of the portfolio, what it is worth, what it holds and why — in plain language.",
+      cls: "card-paper",
+    },
+    {
+      href: "/owner",
+      icon: Crown,
+      who: "Mr Anand",
+      role: "Owner",
+      body: "The headline: starting capital versus today, total profit or loss, growth, holdings and a summary of AI activity.",
+      cls: "card",
+    },
+  ];
   return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              src/app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+    <div className="mx-auto flex min-h-screen max-w-[1280px] flex-col px-5 py-6 sm:px-8">
+      <header className="flex flex-wrap items-center justify-between gap-4">
+        <Logo />
+        <SystemPulse s={shell} />
+      </header>
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
-        </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
+      <Stagger className="mt-14 grid gap-10 lg:mt-20 lg:grid-cols-[1.1fr_1fr] lg:items-end">
+        <Item>
+          <div className="eyebrow">Family office · Coimbatore · US equities pilot</div>
+          <h1 className="mt-4 text-[42px] font-light leading-[1.02] tracking-[-0.03em] sm:text-[64px]">
+            News in.
+            <br />
+            <span className="text-lime">Reasoned</span> trades out.
+          </h1>
+          <p className="mt-5 max-w-lg text-[15px] leading-relaxed text-soft">
+            An autonomous AI desk that reads filings and market news before every US open, trades a $100,000 Alpaca paper portfolio under hard risk limits, explains every decision and learns which sources to trust.
+          </p>
+        </Item>
+        <Item className="card grid grid-cols-2 gap-px overflow-hidden p-0">
+          {[
+            { label: "Portfolio value", node: p.connected ? <AnimatedNumber value={p.equity} format="usd0" /> : <span className="text-mute">not connected</span> },
+            { label: "Since start", node: p.connected ? <span className={tone(ret)}><AnimatedNumber value={ret} format="pct" /></span> : <span className="text-mute">—</span> },
+            { label: "Completed trades", node: <AnimatedNumber value={stats.closed} format="int" /> },
+            { label: "News items read", node: <AnimatedNumber value={stats.newsTotal} format="int" /> },
+          ].map((k) => (
+            <div key={k.label} className="bg-panel p-5 sm:p-6">
+              <div className="eyebrow">{k.label}</div>
+              <div className="num mt-2 text-2xl sm:text-3xl">{k.node}</div>
+            </div>
+          ))}
+        </Item>
+      </Stagger>
+
+      <div className="mt-14">
+        <div className="eyebrow mb-4">Choose your view</div>
+        <Stagger className="grid gap-4 md:grid-cols-3" delay={0.2}>
+          {roles.map((r) => {
+            const Icon = r.icon;
+            return (
+              <Item key={r.href}>
+                <Link href={r.href} className={`${r.cls} group relative flex h-full min-h-[260px] flex-col justify-between overflow-hidden p-6 transition-transform duration-500 hover:-translate-y-1`}>
+                  <div className="flex items-start justify-between">
+                    <span className={`flex h-11 w-11 items-center justify-center rounded-2xl ${r.cls === "card" ? "bg-panel-3" : "bg-black/10"}`}>
+                      <Icon className="h-5 w-5" />
+                    </span>
+                    <span className={`flex h-10 w-10 items-center justify-center rounded-full transition-transform duration-500 group-hover:rotate-45 ${r.cls === "card" ? "bg-lime text-lime-ink" : "bg-black text-white"}`}>
+                      <ArrowUpRight className="h-4 w-4" />
+                    </span>
+                  </div>
+                  <div>
+                    <div className={`text-[11px] uppercase tracking-[0.16em] ${r.cls === "card" ? "text-mute" : "opacity-60"}`}>{r.role}</div>
+                    <div className="mt-1 text-2xl font-medium tracking-tight">{r.who}</div>
+                    <p className={`mt-2 text-[13px] leading-relaxed ${r.cls === "card" ? "text-soft" : "opacity-75"}`}>{r.body}</p>
+                  </div>
+                </Link>
+              </Item>
+            );
+          })}
+        </Stagger>
+      </div>
+
+      <footer className="mt-auto pt-16 text-[12px] text-mute">
+        Paper trading only, at real market prices with no real money. Pilot window 14–18 Dec 2026. {p.connected && <>Today&apos;s change {pct(p.lastEquity ? ((p.equity - p.lastEquity) / p.lastEquity) * 100 : 0)}.</>} Not investment advice.
       </footer>
     </div>
   );
