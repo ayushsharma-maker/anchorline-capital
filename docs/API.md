@@ -6,7 +6,7 @@ All routes are server-side Next.js route handlers. No secret is ever returned to
 |---|---|---|---|
 | GET/POST | `/api/cron/tick?trigger=...` | `Authorization: Bearer $CRON_SECRET` | Run one autonomous cycle (inbox → report window → sync → news → decisions → exits → snapshot). Returns step results. |
 | GET | `/api/cron/report` | `Authorization: Bearer $CRON_SECRET` | Backup trigger for the pre-market report; idempotent per NY date. |
-| POST | `/api/admin/run` | header `x-admin-key: $ADMIN_KEY` | Body `{"action": "tick" \| "news" \| "inbox" \| "report"}`. Manual controls in Karthik's dashboard. `report` force-sends a report now. |
+| POST | `/api/admin/run` | header `x-admin-key: $ADMIN_KEY` | Body `{"action": "tick" \| "news" \| "inbox" \| "report" \| "selftest" \| "selftest-readonly" \| "ai-dryrun"}`. Manual controls in Karthik's dashboard. `report` force-sends a report now. `selftest` checks the broker (with a cancelled $1 test order); `selftest-readonly` places nothing; `ai-dryrun` sends current news to Gemini and runs buys through the risk layer **without** placing orders or saving decisions. |
 | POST | `/api/admin/families` | header `x-admin-key` | Body `{"families":[{"id","name","contact_name","ownership_pct"}]}`. Total must be ≤ 100%. |
 | GET | `/api/health` | public | Which integrations are connected (no values), last run. |
 

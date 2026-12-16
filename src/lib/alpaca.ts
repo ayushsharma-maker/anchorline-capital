@@ -153,6 +153,38 @@ export async function getSnapshots(symbols: string[]): Promise<Record<string, Sn
   return out;
 }
 
+/**
+ * True consolidated (all-exchange) average daily volume over the last `days` COMPLETED sessions.
+ * Snapshots on the free plan use the IEX feed, which only sees ~2–3% of US volume, so they badly
+ * understate liquidity. Historical SIP bars are free once they are more than 15 minutes old.
+ */
+export async function getAvgVolumes(symbols: string[], days = 10): Promise<Record<string, number>> {
+  const out: Record<string, number> = {};
+  if (!symbols.length) return out;
+  const end = new Date(Date.now() - 20 * 60_000).toISOString();
+  const start = new Date(Date.now() - (days * 2 + 10) * 86_400_000).toISOString().slice(0, 10);
+  const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/New_York" });
+  const bars: Record<string, { t: string; v: number }[]> = {};
+  for (let i = 0; i < symbols.length; i += 50) {
+    const chunk = symbols.slice(i, i + 50).map(encodeURIComponent).join(",");
+    let token = "";
+    for (let page = 0; page < 10; page++) {
+      const r = await data<{ bars: Record<string, { t: string; v: number }[]> | null; next_page_token: string | null }>(
+        `/v2/stocks/bars?symbols=${chunk}&timeframe=1Day&start=${start}&end=${end}&feed=sip&adjustment=split&limit=10000${token ? `&page_token=${token}` : ""}`,
+      );
+      for (const [s, b] of Object.entries(r.bars ?? {})) (bars[s] ??= []).push(...b);
+      if (!r.next_page_token) break;
+      token = encodeURIComponent(r.next_page_token);
+    }
+  }
+  for (const [s, b] of Object.entries(bars)) {
+    // Drop today's partial bar (session still in progress) so the average uses completed days only.
+    const done = b.filter((x) => new Date(x.t).toLocaleDateString("en-CA", { timeZone: "America/New_York" }) !== today).slice(-days);
+    if (done.length) out[s] = Math.round(done.reduce((a, x) => a + x.v, 0) / done.length);
+  }
+  return out;
+}
+
 export type AlpacaNews = {
   id: number;
   headline: string;

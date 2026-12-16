@@ -1,0 +1,29 @@
+# Autonomous scheduler: calls the trading cycle every 10 minutes, around the clock.
+# The cycle itself checks the Alpaca market clock, so outside US market hours it only
+# reads email, ingests news and (in the pre-market window) sends the daily report.
+name: anchorline-scheduler
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch: {}
+concurrency:
+  group: anchorline-tick
+  cancel-in-progress: false
+jobs:
+  tick:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - name: Run trading cycle
+        env:
+          APP_URL: ${{ vars.APP_URL }}
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+        run: |
+          for attempt in 1 2 3; do
+            code=$(curl -s -o out.json -w "%{http_code}" --max-time 310 \
+              -H "Authorization: Bearer $CRON_SECRET" "$APP_URL/api/cron/tick?trigger=github")
+            echo "HTTP $code"; head -c 1500 out.json; echo
+            if [ "$code" = "200" ]; then exit 0; fi
+            sleep 20
+          done
+          exit 1

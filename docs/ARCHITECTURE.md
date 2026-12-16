@@ -42,7 +42,7 @@
 | `learning.ts` | Beta-distribution source-trust updates after each closed trade, with history. |
 | `rules.ts` | Rule defaults (from the brief), hard bounds, validated change + audit log. |
 | `email/*` | SMTP/IMAP mailbox, daily report builder, instruction interpreter + acknowledgement. |
-| `gemini.ts` | Gemini client with model fallback; logs tokens & estimated cost per call. |
+| `gemini.ts` | Gemini client (v1beta API, low thinking, 40 s timeout per call) with a 4-model Flash fallback chain that tries the most recently successful model first; logs tokens & estimated cost per call. |
 | `data.ts` | Read models for the dashboards. |
 
 ## Safety properties
@@ -51,6 +51,7 @@
 - **Never bypass risk:** the only path to `submitMarketOrder("buy")` is after `validateEntry(...).passed`.
 - **Never negative cash:** sizing uses `cash − pending buys − reserve` with a 3% slippage buffer; long-only, no margin.
 - **No duplicate orders:** deterministic `client_order_id`, broker lookup before submit, DB lease lock, per-ticker duplicate check.
+- **Real liquidity data:** prices come from Alpaca's free IEX snapshot feed, but IEX sees only ~2–3% of US volume, so the liquidity rule uses the consolidated (all-exchange) 10-day average volume from historical SIP daily bars (`getAvgVolumes`).
 - **Recover from failures:** each step is isolated; Alpaca calls retry; Gemini falls back across models; unprocessed emails are retried next cycle; broker state is reconciled every cycle.
 - **Spoof resistance:** instruction emails are accepted only from the configured address and rejected if SPF and DKIM both fail.
 - **Bounded email control:** email changes are clamped to `HARD_BOUNDS`; out-of-range requests are refused and reported back.

@@ -158,10 +158,12 @@ export async function runDecisions(rules: Rules, m: MarketState, runId: number) 
   // Liquidity / price pre-filter, so we don't spend AI tokens on untradeable tickers
   const tickers = Array.from(new Set(news.flatMap((n) => n.tickers))).slice(0, 60);
   const snaps = await alpaca.getSnapshots(tickers).catch(() => ({} as Record<string, alpaca.Snapshot>));
+  // Consolidated 10-day average volume (the IEX snapshot volume is only a small slice of the market).
+  const avgVol = await alpaca.getAvgVolumes(tickers).catch(() => ({} as Record<string, number>));
   const priceOf = (t: string) => snaps[t]?.latestTrade?.p ?? snaps[t]?.dailyBar?.c ?? null;
-  const volOf = (t: string) => Math.max(snaps[t]?.prevDailyBar?.v ?? 0, snaps[t]?.dailyBar?.v ?? 0);
+  const volOf = (t: string) => avgVol[t] ?? null;
   const eligible = news
-    .map((n) => ({ ...n, tickers: n.tickers.filter((t) => held.has(t) || ((priceOf(t) ?? 0) >= rules.min_price && volOf(t) >= rules.min_avg_volume * 0.3)) }))
+    .map((n) => ({ ...n, tickers: n.tickers.filter((t) => held.has(t) || ((priceOf(t) ?? 0) >= rules.min_price && (volOf(t) ?? 0) >= rules.min_avg_volume)) }))
     .filter((n) => n.tickers.length);
   const skipped = news.filter((n) => !eligible.some((e) => e.id === n.id));
   if (skipped.length) await q(`update news_items set analyzed_at = now() where id = any($1)`, [skipped.map((n) => n.id)]);
@@ -169,9 +171,9 @@ export async function runDecisions(rules: Rules, m: MarketState, runId: number) 
     summary.note = `${news.length} news item(s) skipped: tickers below price/liquidity filters`;
     return summary;
   }
-  // Keep the prompt small: top 12 tickers by importance
+  // Keep the prompt small (fast, reliable responses): top 6 tickers by importance per cycle
   const order: string[] = [];
-  for (const n of eligible) for (const t of n.tickers) if (!order.includes(t) && order.length < 12) order.push(t);
+  for (const n of eligible) for (const t of n.tickers) if (!order.includes(t) && order.length < 6) order.push(t);
   const batch = eligible.map((n) => ({ ...n, tickers: n.tickers.filter((t) => order.includes(t)) })).filter((n) => n.tickers.length);
   const macro = await q<{ headline: string; published_at: string }>(
     `select n.headline, n.published_at::text from news_items n join sources s on s.id=n.source_id where s.kind='macro' order by n.published_at desc limit 5`,

@@ -1,9 +1,11 @@
 import "server-only";
-import { GoogleGenAI } from "@google/genai";
+import { GoogleGenAI, ThinkingLevel } from "@google/genai";
 import { q1 } from "./db";
 
+// Verified working with structured JSON output on the v1beta API (scripts/check-gemini.mjs).
 export const PRIMARY_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
-const FALLBACKS = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-2.5-flash"];
+// Google returns transient 503 "high demand" errors, so keep several verified Flash fallbacks.
+const FALLBACKS = ["gemini-3.5-flash", "gemini-flash-latest", "gemini-3-flash-preview"];
 
 // USD per 1M tokens. Defaults are Gemini Flash list prices; override via env if pricing changes.
 const PRICE_IN = parseFloat(process.env.GEMINI_PRICE_IN_PER_M || "0.30");
@@ -17,7 +19,9 @@ let client: GoogleGenAI | null = null;
 function ai() {
   if (!client) {
     if (!process.env.GEMINI_API_KEY) throw new Error("GEMINI_API_KEY is not configured");
-    client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY });
+    // SDK v3 defaults to the v1 API, which does not serve the Flash models used here; pin v1beta.
+    // 45 s timeout per call so one hung model cannot stall a trading cycle (it falls back instead).
+    client = new GoogleGenAI({ apiKey: process.env.GEMINI_API_KEY, httpOptions: { apiVersion: "v1beta", timeout: 42_000 } });
   }
   return client;
 }
@@ -30,7 +34,10 @@ export async function generateJson<T>(opts: {
   schema: Record<string, unknown>;
   temperature?: number;
 }): Promise<{ data: T; model: string; callId: number; costUsd: number }> {
-  const models = [PRIMARY_MODEL, ...FALLBACKS.filter((m) => m !== PRIMARY_MODEL)];
+  // Google's per-model capacity changes hour to hour, so try the model that most recently worked first.
+  const base = [PRIMARY_MODEL, ...FALLBACKS.filter((m) => m !== PRIMARY_MODEL)];
+  const recent = await q1<{ model: string }>(`select model from llm_calls where ok and at > now() - interval '6 hours' order by at desc limit 1`).catch(() => null);
+  const models = recent && base.includes(recent.model) ? [recent.model, ...base.filter((m) => m !== recent.model)] : base;
   let lastErr: unknown;
   for (const model of models) {
     try {
@@ -42,6 +49,9 @@ export async function generateJson<T>(opts: {
           responseMimeType: "application/json",
           responseJsonSchema: opts.schema,
           temperature: opts.temperature ?? 0.2,
+          // Low thinking keeps latency in seconds; heavy thinking was hitting Google's 90 s deadline.
+          thinkingConfig: { thinkingLevel: ThinkingLevel.LOW },
+          abortSignal: AbortSignal.timeout(40_000),
         },
       });
       const text = res.text ?? "";
@@ -59,7 +69,7 @@ export async function generateJson<T>(opts: {
       const msg = e instanceof Error ? e.message : String(e);
       await q1(`insert into llm_calls (purpose, model, ok, error) values ($1,$2,false,$3)`, [opts.purpose, model, msg.slice(0, 400)]);
       // Only fall through to the next model for model-availability / overload errors.
-      if (!/not found|404|unsupported|overloaded|503|unavailable|429|quota|RESOURCE_EXHAUSTED|deprecated|JSON/i.test(msg)) break;
+      if (!/not found|404|unsupported|overloaded|503|unavailable|429|quota|RESOURCE_EXHAUSTED|deprecated|JSON|timeout|timed out|abort|fetch failed|504|500|DEADLINE|INTERNAL/i.test(msg)) break;
     }
   }
   throw lastErr instanceof Error ? lastErr : new Error(String(lastErr));

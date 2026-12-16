@@ -5,7 +5,7 @@ import { sendDailyReport } from "@/lib/email/report";
 import { processInbox } from "@/lib/email/instructions";
 import { ingestNews } from "@/lib/news/ingest";
 import { nyNow } from "@/lib/market";
-import { brokerSelfTest } from "@/lib/selftest";
+import { brokerSelfTest, aiDryRun } from "@/lib/selftest";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 300;
@@ -27,6 +27,8 @@ export async function POST(req: Request) {
         return NextResponse.json(await brokerSelfTest({ orderRoundTrip: true }));
       case "selftest-readonly":
         return NextResponse.json(await brokerSelfTest({ orderRoundTrip: false }));
+      case "ai-dryrun":
+        return NextResponse.json(await aiDryRun());
       default:
         return NextResponse.json({ error: "unknown action" }, { status: 400 });
     }
