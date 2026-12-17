@@ -1,8 +1,41 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "crons": [
-    { "path": "/api/cron/report", "schedule": "0 13 * * 1-5" },
-    { "path": "/api/cron/tick?trigger=vercel-open", "schedule": "45 14 * * 1-5" },
-    { "path": "/api/cron/tick?trigger=vercel-close", "schedule": "35 20 * * 1-5" }
+    {
+      "path": "/api/cron/report",
+      "schedule": "0 13 * * 1-5"
+    },
+    {
+      "path": "/api/cron/tick?trigger=vercel-open",
+      "schedule": "45 14 * * 1-5"
+    },
+    {
+      "path": "/api/cron/tick?trigger=vercel-close",
+      "schedule": "35 20 * * 1-5"
+    },
+    {
+      "path": "/api/cron/tick?trigger=vercel-15",
+      "schedule": "20 15 * * 1-5"
+    },
+    {
+      "path": "/api/cron/tick?trigger=vercel-16",
+      "schedule": "20 16 * * 1-5"
+    },
+    {
+      "path": "/api/cron/tick?trigger=vercel-17",
+      "schedule": "20 17 * * 1-5"
+    },
+    {
+      "path": "/api/cron/tick?trigger=vercel-18",
+      "schedule": "20 18 * * 1-5"
+    },
+    {
+      "path": "/api/cron/tick?trigger=vercel-19",
+      "schedule": "20 19 * * 1-5"
+    },
+    {
+      "path": "/api/cron/tick?trigger=vercel-20",
+      "schedule": "20 20 * * 1-5"
+    }
   ]
 }

@@ -1,6 +1,6 @@
 import "server-only";
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
-import { q1 } from "./db";
+import { q, q1 } from "./db";
 
 // Verified working with structured JSON output on the v1beta API (scripts/check-gemini.mjs).
 export const PRIMARY_MODEL = process.env.GEMINI_MODEL || "gemini-3.8-flash";
@@ -37,7 +37,16 @@ export async function generateJson<T>(opts: {
   // Google's per-model capacity changes hour to hour, so try the model that most recently worked first.
   const base = [PRIMARY_MODEL, ...FALLBACKS.filter((m) => m !== PRIMARY_MODEL)];
   const recent = await q1<{ model: string }>(`select model from llm_calls where ok and at > now() - interval '6 hours' order by at desc limit 1`).catch(() => null);
-  const models = recent && base.includes(recent.model) ? [recent.model, ...base.filter((m) => m !== recent.model)] : base;
+  const ordered = recent && base.includes(recent.model) ? [recent.model, ...base.filter((m) => m !== recent.model)] : base;
+  // Free-tier quotas are per model per day and reset at midnight Pacific (08:00 UTC). A model that has
+  // already returned a quota 429 since then is skipped, so failed calls do not burn the other models' quota.
+  const exhausted = await q<{ model: string }>(
+    `select distinct model from llm_calls where not ok and error ~* '429|quota|RESOURCE_EXHAUSTED'
+       and at > date_trunc('day', now() at time zone 'America/Los_Angeles') at time zone 'America/Los_Angeles'`,
+  ).catch(() => [] as { model: string }[]);
+  const skip = new Set(exhausted.map((r) => r.model));
+  const models = ordered.filter((m) => !skip.has(m));
+  if (!models.length) throw new Error("All Gemini models have used today's free-tier quota (resets 08:00 UTC)");
   let lastErr: unknown;
   for (const model of models) {
     try {

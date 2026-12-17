@@ -171,9 +171,9 @@ export async function runDecisions(rules: Rules, m: MarketState, runId: number) 
     summary.note = `${news.length} news item(s) skipped: tickers below price/liquidity filters`;
     return summary;
   }
-  // Keep the prompt small (fast, reliable responses): top 6 tickers by importance per cycle
+  // Keep the prompt small (fast, reliable responses): top 10 tickers by importance per cycle (one AI call)
   const order: string[] = [];
-  for (const n of eligible) for (const t of n.tickers) if (!order.includes(t) && order.length < 6) order.push(t);
+  for (const n of eligible) for (const t of n.tickers) if (!order.includes(t) && order.length < 10) order.push(t);
   const batch = eligible.map((n) => ({ ...n, tickers: n.tickers.filter((t) => order.includes(t)) })).filter((n) => n.tickers.length);
   const macro = await q<{ headline: string; published_at: string }>(
     `select n.headline, n.published_at::text from news_items n join sources s on s.id=n.source_id where s.kind='macro' order by n.published_at desc limit 5`,
